@@ -1,92 +1,78 @@
-# MiniLinux 2.0
+# MiniLinux
 
-Distro Linux minimalista, booteable como ISO (~14 MB), pensada para escribir
-código y transferir archivos a una máquina moderna. Kernel 6.14 + BusyBox
-1.36 + musl static.
+A minimal, bootable Linux built from upstream source — a 6.14 kernel, a static-musl
+BusyBox userland, and a handful of hand-compiled tools — mastered into a **~14 MB ISO**
+(also bootable from USB via `isohybrid`). Built to be read, rebuilt, and modified.
 
-Este repo contiene **todo lo que escribí a mano** para construir la distro:
-configs del kernel y BusyBox, scripts de init, dotfiles, documentación de
-arquitectura y guía paso a paso, y los parches para que los sources vírgenes
-compilen bien bajo Ubuntu 26.04 / GCC 15.
+It boots to a shell with editors (`nano`, `joe`), an **on-board C compiler** (`tcc` with
+musl headers, so you can compile C inside the running system), Lua and MicroPython, SSH
+(`dropbear`), and `rsync` — all statically linked, no shared libc on the target.
 
-**No incluye**: binarios, tarballs de sources, la toolchain cross, ni la ISO
-final. Se bajan/generan según la guía.
+MiniLinux is a from-scratch v2 reimagining descended from
+**[Floppinux](https://github.com/w3ather/floppinux)** (the original is archived here under
+`archive/v1-floppinux/` and still boots). See `docs/MANIFESTO.md` for the design and an
+honest split of what is inherited vs. my own work.
 
-## Estructura del repo
-
-```
-.
-├── README.md              este archivo
-├── docs/
-│   ├── ARQUITECTURA.txt   diseño: por qué cada decisión
-│   ├── GUIA.txt           paso a paso para reconstruir desde cero
-│   ├── NOTAS.txt          diagnóstico del floppinux original (v1)
-│   └── PENDING.txt        issues abiertos y workarounds
-├── patches/               fixes aplicados a sources upstream (ver patches/README.md)
-├── rootfs-overlay/        todos los archivos que van al rootfs del target
-│   ├── etc/               configs del sistema (passwd, inittab, profile, etc.)
-│   ├── root/              dotfiles de root (.bashrc, .bash_profile)
-│   ├── home/mux/          dotfiles de mux + hello.c de ejemplo
-│   ├── var/www/           página servida por httpd
-│   └── usr/share/consolefonts/   fuente Monocraft 7×16 PSF
-├── iso/
-│   └── isolinux.cfg       configuración del bootloader
-├── kernel/
-│   └── config             snapshot del .config del kernel 6.14
-└── busybox/
-    └── config             snapshot del .config de BusyBox 1.36.1
-```
-
-## Qué necesitás para reconstruir la ISO
-
-1. **Ubuntu 26.04** (u otra distro Linux x86_64 moderna).
-2. **Paquetes de host**: ver la Parte 0 de `docs/GUIA.txt` (es un `apt install`
-   de ~15 paquetes).
-3. **Cross toolchain** `i486-linux-musl-cross` de musl.cc.
-4. **Sources** (tarballs) de kernel, busybox, ncurses, bash, nano, joe, tcc,
-   lua, micropython, dropbear, rsync. URLs exactas en GUIA.txt.
-
-## Cómo reconstruir
-
-Seguí `docs/GUIA.txt` de principio a fin. Las partes 1–11 compilan cada
-paquete; cuando digan "menuconfig" o "configure", al terminar correr el patch
-correspondiente de `patches/` **antes** de `make`:
+## Quick start (build it)
 
 ```bash
-# ejemplo con busybox
-cd busybox-1.36.1
-make defconfig
-# usar busybox/config de este repo como override
-cp /ruta/al/repo/busybox/config .config
-/ruta/al/repo/patches/02-busybox-sha-hwaccel-off.sh .
-make CROSS_COMPILE=i486-linux-musl- -j$(nproc)
+./scripts/bootstrap.sh --install   # install host packages, fetch + verify all sources
+source scripts/env.sh              # load the build environment
+# then follow docs/BUILD.md from Part 1
 ```
 
-El mismo patrón aplica para kernel, bash y tcc. Ver `patches/README.md`.
+Everything the build downloads is pinned by URL + version + **sha256** in `sources.json`;
+`scripts/10-fetch-sources.sh` verifies each one. Nothing binary is committed.
 
-## Qué contiene el rootfs final
+## Run it (QEMU)
 
-Lo que arma la Parte 13–17 de GUIA.txt mezcla:
+```bash
+qemu-system-i386 -cdrom build/minilinux.iso -m 128 \
+    -netdev user,id=n0,hostfwd=tcp::2222-:22,hostfwd=tcp::8080-:80 -device e1000,netdev=n0
+```
 
-- **Instalación de BusyBox** (`make install CONFIG_PREFIX=rootfs`): puebla
-  `bin/`, `sbin/`, `usr/bin/`, `usr/sbin/` con symlinks al único binario.
-- **Binarios compilados**: bash, nano, joe, tcc, lua, micropython, dropbear,
-  rsync — se copian uno por uno a `usr/bin/` o `usr/sbin/`.
-- **Headers de desarrollo**: kernel headers + musl headers + libc.a + crts.
-- **Dynamic linker musl** (libc.so + symlinks ld-musl-i386.so.1 y
-  ld-musl-arm.so.1 — este último por un workaround de tcc, ver PENDING.txt).
-- **Overlay de este repo** (`rootfs-overlay/`): se copia sobre el rootfs
-  **al final**, sobrescribiendo defaults.
-- **Terminfo mínimo**: compilado con `tic` desde el source de ncurses.
+## Repository layout
 
-## Autenticación
+| Path | What |
+|---|---|
+| `docs/MANIFESTO.md` | Architecture, philosophy, Floppinux heritage |
+| `docs/BUILD.md` | Step-by-step build (English), with the GCC-15/musl fixes integrated |
+| `docs/ARCHITECTURE.md` | Detailed design rationale |
+| `docs/PENDING.md` | Known open issues |
+| `sources.json` | Pinned, checksummed upstream sources (editable) |
+| `scripts/` | Bootstrap tooling: env, host-deps, source fetch/verify |
+| `patches/` | Build-issue fixes (BusyBox lxdialog/SHA, bash strtoimax, tcc udivmoddi4) |
+| `kernel/`, `busybox/` | Kernel and BusyBox `.config` snapshots |
+| `rootfs-overlay/` | Files copied onto the target rootfs (/etc, init scripts, dotfiles) |
+| `iso/` | ISOLINUX config |
+| `archive/v1-floppinux/` | The original Floppinux-based floppy build (v1) |
 
-- Usuario **root** / pass `minilinux`
-- Usuario **mux** / pass `minilinux` (UID 1000)
+## Status — work in progress
 
-## Estado
+The ISO builds and boots to a working shell with editors, tcc, Lua, MicroPython and local
+tools. Being honest about what is not finished (details in `docs/PENDING.md`):
 
-Ver `docs/PENDING.txt` para issues conocidos. En particular:
-- Fuente Monocraft no se aplica (SYSFB no activa framebuffer).
-- tcc tiene el ELF interpreter de ARM cocido (hay workaround con symlink).
-- Red no probada funcionalmente desde el host.
+- **Networking inside the guest** (eth0 / DHCP / dropbear) is not yet confirmed end-to-end.
+  The DHCP client script fix and the NIC driver need verifying before file transfer is
+  reliable.
+- **tcc ELF interpreter**: tcc currently bakes the ARM musl interpreter into its output; a
+  symlink works around it, and `docs/BUILD.md` documents the real build-time fix.
+- **Custom console font** (Monocraft) is cosmetic and does not load yet — it needs DRM
+  fbdev emulation in the kernel (documented in `docs/BUILD.md`).
+
+## Roadmap
+
+- [ ] Confirm guest networking end-to-end (driver + `udhcpc` default.script), enable the
+      httpd file-server workflow.
+- [ ] Apply the tcc ELF-interpreter build fix and drop the symlink workaround.
+- [ ] Optional: DRM fbdev emulation for the console font.
+- [ ] A `build.sh` that drives the per-package builds once each step is understood by hand.
+- [ ] `install-to-disk.sh`: persist to an ext4 partition (extlinux, or initramfs-less boot).
+- [ ] A tagged `v2.0` release with the ISO and GPL corresponding-source
+      (see `docs/RELEASE_CHECKLIST.md`).
+
+## License
+
+MiniLinux's own scripts, configs and docs are authored by Dante Annetta. The ISO bundles
+third-party software under GPL-2.0/GPL-3.0/LGPL-2.1/MIT and similar licenses; see
+`docs/RELEASE_CHECKLIST.md` for the per-component list and the corresponding-source terms.

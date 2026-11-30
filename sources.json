@@ -1,0 +1,122 @@
+{
+  "_comment": "MiniLinux source manifest. One entry per upstream component. Edit freely: change a version + url + sha256 to bump a package. 'scripts/10-fetch-sources.sh' reads this file and downloads every entry into build/sources/, verifying each sha256. 'type' is 'tarball' (download + checksum), 'git' (clone a pinned tag/commit), or 'toolchain' (download + extract into the repo root).",
+  "_how_to_update_a_checksum": "Download the file, run 'sha256sum <file>', paste the hex here. A null sha256 means 'not pinned yet' and the fetch script will download it, print the computed sha256, and FAIL so you can record it.",
+  "toolchain": {
+    "name": "i486-linux-musl-cross",
+    "type": "toolchain",
+    "version": "musl.cc prebuilt (gcc cross, musl libc, i486 target)",
+    "url": "https://musl.cc/i486-linux-musl-cross.tgz",
+    "archive": "i486-linux-musl-cross.tgz",
+    "extract_to": ".",
+    "sha256": null,
+    "note": "musl.cc rebuilds its tarballs periodically, so there is no stable published checksum. Pin it yourself: download once, run sha256sum, record the value here, and keep that archive. If musl.cc is down, mirror the same toolchain elsewhere and update the url."
+  },
+  "sources": [
+    {
+      "name": "linux",
+      "version": "6.14",
+      "type": "tarball",
+      "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.14.tar.xz",
+      "archive": "linux-6.14.tar.xz",
+      "sha256": "a294b683e7b161bb0517bb32ec7ed1d2ea7603dfbabad135170ed12d00c47670",
+      "license": "GPL-2.0",
+      "note": "Kernel. Config snapshot in kernel/config."
+    },
+    {
+      "name": "busybox",
+      "version": "1.36.1",
+      "type": "tarball",
+      "url": "https://busybox.net/downloads/busybox-1.36.1.tar.bz2",
+      "archive": "busybox-1.36.1.tar.bz2",
+      "sha256": "b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314",
+      "license": "GPL-2.0",
+      "note": "Core userland. Config snapshot in busybox/config. Needs patches 01 and 02."
+    },
+    {
+      "name": "ncurses",
+      "version": "6.4",
+      "type": "tarball",
+      "url": "https://invisible-mirror.net/archives/ncurses/ncurses-6.4.tar.gz",
+      "archive": "ncurses-6.4.tar.gz",
+      "sha256": "6931283d9ac87c5073f30b6290c4c75f21632bb4fc3603ac8100812bed248159",
+      "license": "MIT-like (X11)",
+      "note": "Build-time dependency of nano and joe. Not shipped as a lib; only its terminfo data goes to the rootfs."
+    },
+    {
+      "name": "bash",
+      "version": "5.2",
+      "type": "tarball",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.2.tar.gz",
+      "archive": "bash-5.2.tar.gz",
+      "sha256": "a139c166df7ff4471c5e0733051642ee5556c1cc8a4a78f145583c5c81ab32fb",
+      "license": "GPL-3.0",
+      "note": "Interactive shell. Needs patch 03."
+    },
+    {
+      "name": "nano",
+      "version": "7.2",
+      "type": "tarball",
+      "url": "https://www.nano-editor.org/dist/v7/nano-7.2.tar.xz",
+      "archive": "nano-7.2.tar.xz",
+      "sha256": "86f3442768bd2873cec693f83cdf80b4b444ad3cc14760b74361474fc87a4526",
+      "license": "GPL-3.0"
+    },
+    {
+      "name": "joe",
+      "version": "4.6",
+      "type": "tarball",
+      "url": "https://sourceforge.net/projects/joe-editor/files/JOE%20sources/joe-4.6/joe-4.6.tar.gz/download",
+      "archive": "joe-4.6.tar.gz",
+      "sha256": "495a0a61f26404070fe8a719d80406dc7f337623788e445b92a9f6de512ab9de",
+      "license": "GPL-2.0"
+    },
+    {
+      "name": "tcc",
+      "version": "0.9.27",
+      "type": "tarball",
+      "url": "https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27.tar.bz2",
+      "archive": "tcc-0.9.27.tar.bz2",
+      "sha256": "de23af78fca90ce32dff2dd45b3432b2334740bb9bb7b05bf60fdbfc396ceb9c",
+      "license": "LGPL-2.1",
+      "note": "On-board C compiler. Needs patch 04. Original guide used the fosszone.csd.auth.gr mirror; this is the canonical GNU Savannah mirror (same tarball, same sha256)."
+    },
+    {
+      "name": "lua",
+      "version": "5.4.6",
+      "type": "tarball",
+      "url": "https://www.lua.org/ftp/lua-5.4.6.tar.gz",
+      "archive": "lua-5.4.6.tar.gz",
+      "sha256": "7d5ea1b9cb6aa0b59ca3dde1c6adcb57ef83a1ba8e5432c0ecd06bf439b3ad88",
+      "license": "MIT"
+    },
+    {
+      "name": "micropython",
+      "version": "v1.22.0",
+      "type": "git",
+      "url": "https://github.com/micropython/micropython.git",
+      "ref": "v1.22.0",
+      "dest": "micropython",
+      "license": "MIT",
+      "note": "Cloned with --depth 1 --branch v1.22.0. Integrity is pinned by the tag/commit, not by a tarball sha256."
+    },
+    {
+      "name": "dropbear",
+      "version": "2024.86",
+      "type": "tarball",
+      "url": "https://matt.ucc.asn.au/dropbear/releases/dropbear-2024.86.tar.bz2",
+      "archive": "dropbear-2024.86.tar.bz2",
+      "sha256": "e78936dffc395f2e0db099321d6be659190966b99712b55c530dd0a1822e0a5e",
+      "license": "MIT-like"
+    },
+    {
+      "name": "rsync",
+      "version": "3.5.2",
+      "type": "tarball",
+      "url": "https://download.samba.org/pub/rsync/rsync-3.5.2.tar.gz",
+      "archive": "rsync-3.5.2.tar.gz",
+      "sha256": "a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8",
+      "license": "GPL-3.0",
+      "note": "configure flags differ between the 3.2.x and 3.5.x series; see docs/BUILD.md Part 11."
+    }
+  ]
+}
