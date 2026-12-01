@@ -1,0 +1,23 @@
+# Build artifacts
+build/
+averagelinux.iso
+
+# Cross toolchain (whoever rebuilds, downloads it)
+i486-linux-musl-cross/
+i486-linux-musl-*.tgz
+i486-linux-musl-*.tar.*
+
+# The old floppinux-based v1 project
+archive/
+
+# Downloaded sources (fetch them, don't commit them)
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.tgz
+
+# Editors
+*.swp
+*~
+.DS_Store
+configs-alx/
