@@ -81,7 +81,7 @@ source ships no accounts at all — `scripts/20-make-users.sh` asks you for your
 
 ## Credit
 
-It started as a fork of [Floppinux](https://github.com/w3ather/floppinux) by Krzysztof
+It started as a fork of [Floppinux](https://github.com/w84death/floppinux) by Krzysztof
 Krystian Jankowski — a Linux that fits on a 1.44 MB floppy. The idea of assembling a
 working system out of a kernel and BusyBox, and following every step, comes from there.
 This one dropped the floppy and grew into an ISO.
