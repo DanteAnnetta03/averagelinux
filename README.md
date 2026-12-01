@@ -88,7 +88,9 @@ This one dropped the floppy and grew into an ISO.
 
 ## License
 
-The scripts, configs, patches and docs here are by Dante Annetta. The ISO bundles
-GPL-2.0, GPL-3.0, LGPL-2.1 and MIT software; per-component licenses, full texts and the
-corresponding-source offer are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) and
-[`licenses/`](licenses/).
+The scripts, configs, patches and docs here are by Dante Annetta, MIT
+([LICENSE](LICENSE)) — copy a build script if it's useful to you.
+
+That covers this repository, not the ISO. The ISO bundles GPL-2.0, GPL-3.0, LGPL-2.1 and
+MIT software; per-component licenses, full texts and the corresponding-source offer are in
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) and [`licenses/`](licenses/).

@@ -4,7 +4,9 @@ The AverageLinux ISO is built from unmodified upstream software, compiled from s
 statically linked. This file lists every bundled component, its license, and where to get its
 complete corresponding source. Full license texts are in `licenses/`.
 
-The scripts, configs, docs and patches in this repository are by Dante Annetta.
+The scripts, configs, docs and patches in this repository are by Dante Annetta and are
+licensed MIT (`LICENSE`). Nothing in this file applies to them; it covers the upstream
+software the ISO bundles.
 
 ## Bundled components
 
