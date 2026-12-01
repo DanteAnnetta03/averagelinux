@@ -2,7 +2,7 @@
 
 From a clean Ubuntu to a bootable ~14–16 MB ISO. The compile commands are given in full,
 because one wrong flag costs an afternoon; the init scripts and configs you write yourself
-from the skeletons here (working copies are in `rootfs-overlay/`).
+from the stubs in `rootfs-skeleton/` (working copies are in `rootfs-overlay/`, if you give up).
 
 `docs/DESIGN.md` says what each package is and why it's in there.
 
@@ -12,7 +12,7 @@ from the skeletons here (working copies are in `rootfs-overlay/`).
 - **FIX** marks a correction to a real, documented build issue (see `patches/` and
   `docs/PENDING.md`). Skipping a FIX means hitting the bug it prevents.
 
-System name and default password: `averagelinux`.
+System name: `averagelinux`. There is no default password — you set your own in Part 14.5.
 
 ---
 
@@ -394,49 +394,147 @@ $ ln -s usr/bin bin && ln -s usr/sbin sbin && ln -s usr/lib lib
 
 ## Part 14 — /etc and the init scripts (you write these)
 
-Most of this repo's `rootfs-overlay/` already contains working versions of these files;
-copy it over the rootfs at the end (`cp -a rootfs-overlay/* $ALX_ROOTFS/`). Written out so
-you understand each one:
+Everything up to here was `./configure`, `make`, `strip`, with the flags given to you.
+This part has no commands to copy. The system boots, or doesn't, because of what you put
+in these eight or nine small text files, and the only reliable way to learn what each one
+does is to get it wrong once and read the error.
 
-- **Skeleton**: `mkdir -p $ALX_ROOTFS/etc/{init.d,dropbear}` and the usual top-level dirs
-  (`home root var/log var/www run mnt opt proc sys tmp dev`).
-- **/etc/hostname** → `averagelinux`. **/etc/hosts** → localhost (v4 + v6) + `averagelinux`.
-  **/etc/resolv.conf** → `nameserver 1.1.1.1` / `8.8.8.8`.
-- **/etc/passwd**, **/etc/group**, **/etc/shadow**: root (uid 0, /bin/sh) and alx
-  (uid 1000, /bin/bash). Hash with `mkpasswd -m sha-512 averagelinux`. Perms 644/644/600.
-- **/etc/shells**, **/etc/profile** (PATH, TERM, EDITOR, colored PS1, `ls`/`grep` aliases),
-  **/etc/fstab** (proc, sysfs, devtmpfs, devpts, tmpfs on /tmp and /run).
-- **/etc/inittab** (BusyBox): `sysinit`→`/etc/init.d/rcS`; `respawn`→getty on tty1 (and
-  ttyS0 for serial); `ctrlaltdel`→reboot; `shutdown`→`/etc/init.d/rcK`.
-- **/etc/init.d/rcS**: mount proc/sys/dev/devpts/tmpfs; `mdev -s`; set hostname; `lo` up;
-  start `network` and `dropbear` in background; (optional) `setfont`; `cat /etc/motd`.
-- **/etc/init.d/rcK**: `killall dropbear udhcpc; sync; umount -a -r`.
-- **/etc/init.d/network** (`start`/`stop`): `ifconfig eth0 up; udhcpc -i eth0 -b -q -t 5`.
-  (Requires the Part 2 `default.script` FIX, or DHCP silently does nothing.)
-- **/etc/init.d/dropbear**: generate RSA + ed25519 host keys if missing, then run the daemon.
-- **/var/www/index.html** + `ln -s /home/alx $ALX_ROOTFS/var/www/files` for the httpd file
-  server. **/root/.bashrc** and **/home/alx/.bashrc** that `source /etc/profile`.
+So this part gives you the list and the traps. Not the files.
 
-Make the init scripts executable (`chmod +x $ALX_ROOTFS/etc/init.d/*`).
+`rootfs-skeleton/` has a stub for each file worth writing yourself: empty, with the hints
+and the known traps in comments. Start there.
+
+```bash
+$ mkdir -p $ALX_ROOTFS/etc/init.d $ALX_ROOTFS/etc/dropbear
+$ mkdir -p $ALX_ROOTFS/{home,root,mnt,opt,proc,sys,tmp,dev,run} $ALX_ROOTFS/var/{log,www}
+$ cp -a rootfs-skeleton/etc $ALX_ROOTFS/
+$ chmod +x $ALX_ROOTFS/etc/init.d/*
+```
+
+Then the boring half, where guessing teaches you nothing. Take these as they are:
+
+```bash
+$ cd $ALX_ROOT
+$ cp -a rootfs-overlay/etc/hostname rootfs-overlay/etc/hosts \
+        rootfs-overlay/etc/resolv.conf rootfs-overlay/etc/shells \
+        rootfs-overlay/etc/motd rootfs-overlay/etc/nanorc rootfs-overlay/etc/joe \
+        $ALX_ROOTFS/etc/
+$ cp -a rootfs-overlay/root/. $ALX_ROOTFS/root/
+$ cp -a rootfs-overlay/home/. $ALX_ROOTFS/home/
+$ cp -a rootfs-overlay/var/.  $ALX_ROOTFS/var/
+$ cp -a rootfs-overlay/usr/share/consolefonts $ALX_ROOTFS/usr/share/
+$ ln -sfn /home/alx $ALX_ROOTFS/var/www/files        # the httpd file server
+```
+
+### What has to exist, and what it has to do
+
+- **`etc/inittab`** — the only thing busybox init reads. One job that runs before
+  anything else and that init waits for; a login prompt on the screen and another on
+  the serial line; Ctrl+Alt+Del; one job on the way down. *The trap:* getty's baud rate
+  and TERM are arguments, and the pair that works on `tty1` is wrong on `ttyS0`.
+- **`etc/init.d/rcS`** — everything that happens once, before the first login: PATH,
+  the kernel's virtual filesystems, `/dev`, hostname, loopback, then the daemons.
+  *The traps:* a foreground DHCP client turns into a boot that hangs for its whole
+  timeout, and this script has no controlling terminal, so anything that wants
+  `/dev/tty` fails here and works fine once you have logged in.
+- **`etc/init.d/rcK`** — the way down: stop the daemons, `sync`, unmount. *The trap:*
+  `umount -a` cannot unmount the root; find the flag that remounts read-only instead.
+- **`etc/init.d/network`** — `start`/`stop` for `eth0`, link up plus a DHCP client.
+  *The trap:* `udhcpc` applies nothing by itself; without the `default.script` from
+  Part 2 the daemon runs, the server answers, and the interface still has no address,
+  silently.
+- **`etc/init.d/dropbear`** — generate host keys if absent, then run the daemon. *The
+  trap:* on an initramfs "if absent" means every boot, so your host key changes on
+  every reboot.
+- **`etc/profile`** — PATH, TERM, TERMINFO, HOME, prompt, umask, aliases, EDITOR.
+  *The traps:* non-interactive shells source it too, so anything that prints here
+  breaks `scp`; and a colored prompt needs `\[ \]`, which ash prints literally
+  instead of interpreting.
+- **`etc/fstab`** — nothing reads it at boot on this system. Write it as documentation
+  or don't write it; just know which of the two you chose and why.
+- **`etc/hostname`, `etc/hosts`, `etc/resolv.conf`, `etc/shells`** — one to four lines
+  each, copied above.
+- **`root/.bashrc`, `home/alx/.bashrc`** — source `/etc/profile`, then the per-user
+  things that can't live in it (the colored prompt, for one).
+
+Accounts come next, in Part 14.5.
+
+[checkpoint] before packing: `ls -l $ALX_ROOTFS/etc/init.d/` shows four executables;
+`sh -n` is clean on each of them; `ls $ALX_ROOTFS/etc` has no file of length zero left
+over from the skeleton.
+
+> **When it doesn't boot.** The failure you will hit is init exiting immediately, which
+> the kernel reports as `Attempted to kill init!`. Boot with `rdinit=/bin/sh` on the
+> ISOLINUX cmdline instead: you get a shell with nothing mounted, and you can run
+> `/etc/init.d/rcS` by hand and watch which line fails. `docs/NOTES.md` has the rest of
+> the QEMU-specific traps.
 
 > **Open issue (`PENDING.md` #1).** There is no `eth0` on the booted system: the kernel
 > config has `# CONFIG_PCI is not set`, so neither e1000 nor virtio-pci can attach. The
 > network init script and DHCP are therefore untestable as shipped. Enable `CONFIG_PCI=y`
-> plus `CONFIG_E1000=y` (or `CONFIG_VIRTIO_PCI=y`) here in Part 1, and install the
+> plus `CONFIG_E1000=y` (or `CONFIG_VIRTIO_PCI=y`) back in Part 1, and install the
 > `udhcpc` `default.script` from Part 2, before relying on file transfer.
+
+---
+
+## Part 14.5 — Accounts and passwords
+
+This repo ships no `/etc/passwd`, `/etc/group` or `/etc/shadow`. That is deliberate:
+committing them means committing a password hash, and then every machine ever built from
+this repo has the same root password, published in a public git log. Make your own.
+
+```bash
+$ ./scripts/20-make-users.sh                 # writes into $ALX_ROOTFS/etc
+$ ./scripts/20-make-users.sh --print         # print the three files, write nothing
+$ ./scripts/20-make-users.sh --out DIR       # write somewhere else
+```
+
+It asks for root's password first, then whether you want another user, and for each extra
+account the username, uid, home and shell. Passwords are read with echo off and never
+printed back; the hashes are sha-512 `crypt(3)`, which is what field 2 of `/etc/shadow`
+expects. It writes `passwd` and `group` 644 and `shadow` 600. `.gitignore` keeps all three
+out of git if you point it at `rootfs-overlay/etc`.
+
+By hand, if you want to see the parts — and you should, once:
+
+```bash
+$ mkpasswd -m sha-512          # prompts, prints $6$<salt>$<hash>
+```
+
+- **`passwd`**, 7 colon-separated fields: `name:x:uid:gid:description:home:shell`. The `x`
+  in field 2 means "the hash is in shadow". Field 7 must be a shell that exists in the
+  rootfs, or every login closes the session immediately.
+- **`group`**, 4 fields: `name:x:gid:members`. One group per user, gid matching the uid,
+  is the simple layout.
+- **`shadow`**, 9 fields: `name:hash:lastchange:min:max:warn:inactive:expire:reserved`.
+  Field 3 is in *days since the epoch*, not a date: `echo $(( $(date -u +%s) / 86400 ))`.
+  `0:99999:7` for the next three is the usual "never expires".
+- Permissions matter: `shadow` must be `600`. Dropbear and `su` will not read a
+  world-readable shadow file, and they fail in ways that look like a wrong password.
+
+Home directories are not created for you: `mkdir -p $ALX_ROOTFS/home/<user>`. Ownership
+is handled in Part 15 — the cpio is built under `fakeroot`, where everything is chowned to
+`root:root` and each home is then chowned back to its uid:gid. Get that wrong and the user
+logs in to a directory they cannot write.
+
+[checkpoint] `awk -F: '{print NF, $1, $3, $7}' $ALX_ROOTFS/etc/passwd` → `7` on every
+line, the shells exist, and `ls -l $ALX_ROOTFS/etc/shadow` is `-rw-------`.
 
 ---
 
 ## Part 15 — Pack the initramfs
 
-Files must be owned root:root in the cpio (except /home/alx → 1000:1000). Build as a
-normal user with `fakeroot`:
+Everything in the cpio must be owned `root:root`, except each home directory, which has to
+belong to the uid you gave it in Part 14.5 — otherwise the user logs in to a directory they
+cannot write. You don't need to be root to say so: `fakeroot` lies to `cpio` about it.
 
 ```bash
 $ cd $ALX_ROOTFS
 $ fakeroot -- sh -c '
     chown -R root:root .
-    chown -R 1000:1000 home/alx
+    while IFS=: read -r name _ uid gid _ home _; do
+        [ "$uid" -ge 1000 ] && [ -d ".$home" ] && chown -R "$uid:$gid" ".$home"
+    done < etc/passwd
     find . | cpio -H newc -o | xz --check=crc32 -9e > '"$ALX_ISO"'/isolinux/rootfs.cpio.xz'
 ```
 
@@ -474,13 +572,13 @@ $ qemu-system-i386 -cdrom $ALX_BUILD/averagelinux.iso -m 256 \
     -netdev user,id=n0,hostfwd=tcp::2222-:22,hostfwd=tcp::8080-:80 -device e1000,netdev=n0
 ```
 
-Then from the host: `ssh -p 2222 user@localhost`, `curl http://localhost:8080`.
+Then from the host: `ssh -p 2222 <your-user>@localhost`, `curl http://localhost:8080`.
 For kernel-log debugging: `qemu-system-i386 -cdrom averagelinux.iso -m 256 -nographic` and pick
 the "Debug" entry.
 
-> Boot gotchas (from `NOTES.md`): use `qemu-system-i386` (not `-x86_64`); give it `-m 256`
-> or more (the 6.14 bzImage needs ~60 MB just to decompress); boot from `-cdrom`/`-fda`, not
-> `-hda`.
+> Boot gotchas (from `NOTES.md`): use `qemu-system-i386` (not `-x86_64`); give it RAM —
+> measured, `-m 128` panics while unpacking the initramfs and `-m 160` is the lowest that
+> boots, so use `-m 256`; boot from `-cdrom`/`-fda`, not `-hda`.
 
 ---
 

@@ -1,0 +1,15 @@
+#!/bin/sh
+# /etc/init.d/rcK — the way down. init runs it on halt and on reboot, after the
+# inittab 'shutdown' action fires.
+#
+# Three jobs: stop the daemons, flush the kernel's buffers, unmount what can be
+# unmounted. On a pure initramfs two of the three are nearly ceremonial — work out
+# which, and keep them anyway for the day you mount a real disk.
+#
+# Hints: `killall` returns non-zero for a daemon that isn't running, which is fine
+# but noisy. `umount -a` cannot unmount the root filesystem; read `umount --help`
+# for the flag that says "remount it read-only instead of failing", and think about
+# why that flag is the entire point of this script on a machine with an ext4 disk.
+#
+# Done when: `poweroff` prints your messages and exits without a kernel complaint
+# about dirty filesystems, and `reboot` comes back up without an fsck.

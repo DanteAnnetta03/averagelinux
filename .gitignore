@@ -21,3 +21,11 @@ archive/
 *~
 .DS_Store
 configs-alx/
+
+# Accounts and keys: generated per machine, never committed. scripts/20-make-users.sh
+# writes the first three; /etc/init.d/dropbear generates the host keys on first boot.
+rootfs-overlay/etc/passwd
+rootfs-overlay/etc/group
+rootfs-overlay/etc/shadow
+rootfs-overlay/etc/dropbear/
+*_host_key

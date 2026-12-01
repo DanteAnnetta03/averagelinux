@@ -1,0 +1,21 @@
+#!/bin/sh
+# /etc/init.d/network — bring the one interface up and down.
+#
+# rcS calls it with `start` and rcK with `stop`, so it wants a case statement, a
+# usage message for anything else, and a non-zero exit when misused.
+#
+# The interface is eth0. `ifconfig` brings the link up; `udhcpc` asks for a lease.
+# Read `udhcpc --help` properly before writing the line — by default it stays in
+# the foreground for as long as the lease lasts, and it retries forever.
+#
+# The trap that catches everyone: udhcpc does not configure anything itself. It
+# gets an answer from the server and then runs an external script to apply it. If
+# that script isn't installed (Part 2 of the build guide), the daemon runs, the
+# server replies, and the interface still has no address. Nothing logs an error.
+#
+# And on this build specifically: there is no eth0 at all — the kernel was built
+# without PCI, so no emulated NIC attaches. That is open issue #1. Write the script
+# anyway; you will want it the first time you rebuild the kernel.
+#
+# Done when (after fixing #1): `ifconfig eth0` shows 10.0.2.15 under QEMU's user
+# networking, and `ping 10.0.2.2` answers.

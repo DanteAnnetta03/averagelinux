@@ -63,17 +63,19 @@ plus checksums and the GPL corresponding source.
 qemu-system-i386 -cdrom averagelinux-v0.1-i386.iso -m 256
 ```
 
-Log in as `alx` or `root`, password `averagelinux`.
+Log in as `alx` or `root`, password `averagelinux`. That is the prebuilt ISO; a build from
+source ships no accounts at all — `scripts/20-make-users.sh` asks you for your own.
 
 ## Repo layout
 
 | | |
 |---|---|
-| `scripts/` | bootstrap: host deps, source fetch + checksum, build environment |
+| `scripts/` | bootstrap: host deps, source fetch + checksum, build environment, accounts |
 | `sources.json` | every upstream component, pinned with sha256 |
 | `patches/` | the four fixes needed to build 2026-era sources (GCC 15, static musl) |
 | `kernel/`, `busybox/` | `.config` snapshots |
 | `rootfs-overlay/` | what gets copied onto the target: `/etc`, init scripts, dotfiles |
+| `rootfs-skeleton/` | the same files, empty, with hints — write them yourself first |
 | `iso/` | ISOLINUX config |
 | `docs/` | build guide, design notes, open issues |
 

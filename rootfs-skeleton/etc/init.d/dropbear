@@ -1,0 +1,22 @@
+#!/bin/sh
+# /etc/init.d/dropbear — the SSH server. Same start/stop/restart shape as network.
+#
+# Before the daemon can run it needs host keys, and those cannot ship inside the
+# image: every machine built from it would present the same key, which defeats the
+# point of the warning your client prints. So generate them here if they are
+# missing — `dropbearkey -t <type> -f <path>` — and pick which types you want.
+#
+# Then remember what this filesystem is. The initramfs lives in RAM, so "if they
+# are missing" means "on every boot", and your SSH fingerprint changes every time
+# you reboot. Live with it, or give the keys somewhere that survives.
+#
+# More things it needs, each of which produces a different unhelpful failure:
+#   - /dev/pts mounted (rcS), or a login gets you "unable to allocate pty";
+#   - /dev/urandom, which needs the right kernel option, or key generation hangs;
+#   - an /etc/passwd and /etc/shadow that agree, with a real shell in field 7, or
+#     the password is right and the connection closes anyway.
+# Dropbear backgrounds itself. Check its flags before you add an & of your own.
+#
+# Done when: `ssh -p 2222 user@localhost` from the host gets you a prompt — which
+# needs issue #1 fixed first, so until then the most you can check is that the
+# daemon is running and `ssh localhost` from inside the system works.

@@ -1,0 +1,20 @@
+# /etc/profile — read by login shells, before each user's own dotfiles. Both ash
+# (/bin/sh) and bash read it, which is the whole difficulty.
+#
+# The useful minimum: PATH, TERM, HOME, a prompt, a umask, a few aliases, and an
+# EDITOR so that anything that shells out to one finds nano instead of vi.
+#
+# Think about:
+#   - This file is sourced by non-interactive shells too. `ssh host true` runs it.
+#     Anything that prints here ends up in the output of every remote command, and
+#     breaks `scp` outright. How do you tell the two cases apart in POSIX sh?
+#   - A colored prompt needs \[ \] around the escape sequences so readline knows
+#     they take no width. ash does not understand \[ \] and will print them. So a
+#     colored PS1 does not belong in a file that ash also reads — where then?
+#   - TERM: the host has thousands of terminfo entries, this rootfs has four. Which
+#     ones did you install with `tic` in Part 3, and does the name you set here
+#     match one of them? `TERM=linux-256color` is a lie if you never installed it.
+#   - TERMINFO has to point at where those four live, which is not the default.
+#
+# Done when: `echo $PATH` is right, nano and joe draw correctly on tty1 and over
+# serial, and `ssh user@host true` prints absolutely nothing.

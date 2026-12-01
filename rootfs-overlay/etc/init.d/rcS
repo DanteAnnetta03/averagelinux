@@ -42,6 +42,7 @@ ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
 # SSH: generate host keys if missing, start dropbear.
 /etc/init.d/dropbear start >/dev/null 2>&1 &
 
-# Console font, only if a framebuffer is actually there. Without fbcon,
-# setfont on the VGA text console does nothing. See docs/PENDING.md item 1.
+# Console font. The guard passes (/dev/fb0 exists) and setfont then fails
+# anyway: rcS has no controlling terminal, so it can't open /dev/tty. One flag
+# fixes it, and it isn't applied here. See docs/PENDING.md item 2.
 [ -e /dev/fb0 ] && setfont /usr/share/consolefonts/monocraft-7x16.psf

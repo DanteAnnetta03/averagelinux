@@ -29,6 +29,9 @@ Next:
   source scripts/env.sh    # load the build environment into your shell
   less docs/BUILD.md       # the build, from Part 0
 
+When you reach Part 14.5, scripts/20-make-users.sh writes /etc/passwd, /etc/group and
+/etc/shadow with passwords you choose. This repo ships none of the three on purpose.
+
 Everything the build downloads is listed and checksummed in sources.json. Edit it
 to bump a version or swap a mirror, then re-run this script.
 EOF

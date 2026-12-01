@@ -1,0 +1,23 @@
+# /etc/inittab — busybox init's only configuration file. Four or five kinds of line
+# are enough for this system.
+#
+# Format:  <id>:<runlevels>:<action>:<process>
+#   id         a tty name with no "/dev/" prefix; empty means /dev/console
+#   runlevels  parsed and ignored by busybox. Don't spend time here.
+#   action     the list is in the busybox manual, and in init/init.c if you want
+#              to be sure. Five of them matter to you.
+#   process    absolute path, arguments allowed.
+#
+# What this file has to arrange, in your own words:
+#
+#   - one thing that runs once at boot, before anything else, and that init waits
+#     for before it starts a single login prompt;
+#   - a login prompt on the screen. What happens if you don't tell init to start it
+#     again after it exits? Log out once and find out;
+#   - the same on the serial line, so `qemu -nographic` is usable. Baud rate and
+#     TERM are arguments to getty, and the values that work on tty1 are wrong here;
+#   - something on Ctrl+Alt+Del, unless you enjoy hard resets;
+#   - something that runs on the way down, after init has killed everything else.
+#
+# Done when: you reach a login prompt, logging out gives you a new one, and
+# Ctrl+Alt+Del reboots instead of doing nothing.

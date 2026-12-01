@@ -1,0 +1,33 @@
+#!/bin/sh
+# /etc/init.d/rcS — everything that must happen once, before the first login.
+# init runs this and waits for it, so nothing in here may block forever.
+#
+# Order matters more than content. Roughly:
+#
+#   1. Set a PATH. Nothing set one for you — init is not a login shell and
+#      /etc/profile has not run. Without this, half your commands are "not found"
+#      and the failures are silent if you redirected stderr.
+#   2. Mount the kernel's virtual filesystems. Which ones? Skip them one at a time
+#      and see what dies: `ps` without one of them, `mdev` without another, ssh
+#      without a third, and anything that writes to /tmp or /run.
+#   3. Populate /dev. The kernel can mount devtmpfs on its own (which config
+#      symbol was that?), but nodes for devices discovered later need a hotplug
+#      helper registered and an initial scan. Two separate steps.
+#   4. Hostname. Loopback up, with an address and a netmask.
+#   5. Start the daemons. In the background — see the traps.
+#   6. Cosmetics last: the motd, the console font.
+#
+# Traps, all of which cost someone an evening:
+#   - Anything that waits on the network in the foreground (DHCP) turns into a boot
+#     that hangs for the full retry timeout. init is still in sysinit; there is no
+#     login prompt yet and no way to tell whether it is stuck or working.
+#   - This script has no controlling terminal. Commands that insist on /dev/tty
+#     fail here and work perfectly once you are logged in. That is open issue #2
+#     in docs/PENDING.md — don't re-diagnose it, but do notice it when it bites.
+#   - Registering the hotplug helper needs a kernel built with the matching option.
+#     Without it you get an error on every single boot: docs/PENDING.md #4.
+#   - `mountpoint -q` before mounting is cheap and makes the script re-runnable.
+#
+# Done when: you get a login prompt in a couple of seconds, `mount` lists what you
+# expected, `ls /dev | wc -l` is in the dozens rather than single digits, and
+# `dmesg | tail` has nothing to say.

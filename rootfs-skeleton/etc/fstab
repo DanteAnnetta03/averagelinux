@@ -1,0 +1,9 @@
+# /etc/fstab — on this system, documentation rather than instructions: nothing reads
+# it at boot. rcS mounts the virtual filesystems itself and `mount -a` is never run.
+#
+# Write it anyway if you want `mount /proc` to work without repeating -t and the
+# device, and so the next person can see what the system expects to have mounted.
+#
+# Worth knowing before you copy a desktop fstab in here: there is no root line to
+# write (the initramfs *is* the root; there is no block device behind it), and the
+# dump/pass columns at the end are for fsck, which does not exist in this image.
