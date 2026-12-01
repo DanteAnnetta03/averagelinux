@@ -1,0 +1,35 @@
+#!/bin/sh
+# /etc/init.d/dropbear - SSH server.
+# Called from rcS (start) and rcK (stop).
+
+DBDIR=/etc/dropbear
+RSA_KEY="$DBDIR/dropbear_rsa_host_key"
+ED_KEY="$DBDIR/dropbear_ed25519_host_key"
+
+# Make sure the directory exists (on an initramfs it lives in tmpfs after boot).
+mkdir -p "$DBDIR"
+
+# Generate host keys if they aren't there. First boot creates them, later
+# boots reuse them.
+[ -f "$RSA_KEY" ] || dropbearkey -t rsa     -f "$RSA_KEY" >/dev/null 2>&1
+[ -f "$ED_KEY"  ] || dropbearkey -t ed25519 -f "$ED_KEY"  >/dev/null 2>&1
+
+case "$1" in
+    start)
+        # dropbear backgrounds itself by default. -r X -r Y registers two
+        # host keys. Default port is 22; -p 2222 to change it.
+        /usr/sbin/dropbear -r "$RSA_KEY" -r "$ED_KEY"
+        ;;
+    stop)
+        killall dropbear 2>/dev/null
+        ;;
+    restart)
+        "$0" stop
+        sleep 1
+        "$0" start
+        ;;
+    *)
+        echo "usage: $0 {start|stop|restart}" >&2
+        exit 1
+        ;;
+esac

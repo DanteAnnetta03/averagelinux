@@ -1,0 +1,28 @@
+#!/bin/sh
+# /etc/init.d/network - bring eth0 up/down with DHCP.
+# Called from rcS (start) and rcK (stop).
+
+IFACE=eth0
+
+case "$1" in
+    start)
+        ifconfig "$IFACE" up
+        # Ask for a DHCP lease. -b goes to background once it has one, -q
+        # gives up if there's no server, -S logs to syslog, -t 5 retries.
+        udhcpc -i "$IFACE" -b -q -S -t 5 >/dev/null 2>&1
+        ;;
+    stop)
+        # Kill the backgrounded udhcpc, if any, and take the interface down.
+        killall udhcpc 2>/dev/null
+        ifconfig "$IFACE" down 2>/dev/null
+        ;;
+    restart)
+        "$0" stop
+        sleep 1
+        "$0" start
+        ;;
+    *)
+        echo "usage: $0 {start|stop|restart}" >&2
+        exit 1
+        ;;
+esac

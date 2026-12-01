@@ -1,0 +1,28 @@
+#!/bin/sh
+# /etc/init.d/rcK - shutdown for AverageLinux. Called by init through the
+# inittab 'shutdown' action, before the kernel halts or reboots.
+
+echo ""
+echo "Stopping services..."
+
+# 1) Kill the network daemons. 2>/dev/null in case they aren't running.
+killall dropbear  2>/dev/null
+killall udhcpc    2>/dev/null
+killall httpd     2>/dev/null
+
+# Short pause so they exit cleanly.
+sleep 1
+
+# 2) Flush kernel buffers to disk. Irrelevant on a pure initramfs, but
+#    critical if a persistent filesystem is mounted.
+echo "Syncing buffers..."
+sync
+
+# 3) Unmount what can be unmounted; remount the rest read-only with -r.
+#    Avoids corrupting real filesystems if the kernel halts with dirty state.
+echo "Unmounting filesystems..."
+umount -a -r 2>/dev/null
+
+sync
+
+echo "OK."

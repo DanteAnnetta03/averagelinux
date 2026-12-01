@@ -1,0 +1,1 @@
+# NOTE: /var/www/files is a symlink to /home/alx in the real rootfs.

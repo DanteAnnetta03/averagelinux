@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AverageLinux</title>
+<style>
+  body {
+    margin: 0 auto; padding: 24px 16px 64px; max-width: 760px;
+    background: #101216; color: #cfd4de;
+    font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+    font-size: 15px; line-height: 1.5;
+  }
+  pre { overflow-x: auto; }
+  pre.banner { color: #7fd4ff; margin: 0; }
+  h2 { font-size: 15px; color: #7fd4ff; margin: 32px 0 8px; }
+  pre.cmd { background: #1a1d24; padding: 10px 12px; font-size: 13.5px; }
+  a { color: #7fd4ff; }
+  .dim { color: #7a8290; }
+</style>
+</head>
+<body>
+
+<pre class="banner">
+╔═╗╦  ╦╔═╗╦═╗╔═╗╔═╗╔═╗╦  ╦╔╗╔╦ ╦╗ ╔
+╠═╣╚╗╔╝║╣ ╠╦╝╠═╣║ ╦║╣ ║  ║║║║║ ║ ╬ 
+╩ ╩ ╚╝ ╚═╝╩╚═╩ ╩╚═╝╚═╝╩═╝╩╝╚╝╚═╝╝ ╚
+</pre>
+
+<p class="dim">AverageLinux 0.1 &middot; kernel 6.14 &middot; busybox 1.36 &middot; musl static</p>
+
+<h2>Files</h2>
+<p>Shared files live in <code>/home/alx</code>. <a href="/files/">Browse them</a>.</p>
+
+<h2>Upload</h2>
+<p>There is no web upload. Use scp over SSH:</p>
+<pre class="cmd"># host -&gt; here
+scp ./localfile.txt alx@&lt;ip&gt;:/home/alx/
+scp -r ./myproject  alx@&lt;ip&gt;:/home/alx/
+
+# here -&gt; host
+scp alx@&lt;ip&gt;:/home/alx/notes.txt ./</pre>
+<p class="dim">File managers can mount <code>sftp://alx@&lt;ip&gt;/home/alx</code>. On Windows, WinSCP or FileZilla.</p>
+
+<h2>Commands, once you are in</h2>
+<pre class="cmd">ifconfig eth0                  # network
+nano foo.c                     # or joe foo.c
+tcc hello.c -o hello &amp;&amp; ./hello
+lua                            # or micropython</pre>
+
+<p class="dim">served by busybox httpd</p>
+
+</body>
+</html>

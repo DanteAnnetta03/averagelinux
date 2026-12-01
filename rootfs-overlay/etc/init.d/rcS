@@ -1,0 +1,47 @@
+#!/bin/sh
+# rcS - sysinit for AverageLinux. Runs once at boot, before any getty.
+# Must terminate: nothing here may stay in the foreground.
+
+# Explicit PATH: init launches rcS directly, not through a login shell, so
+# /etc/profile has not run yet. This keeps busybox applets reachable without
+# absolute paths.
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+# Kernel virtual filesystems: /proc exposes kernel and process info, /sys
+# exposes devices and buses (mdev reads it to populate /dev).
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+
+# Make sure /dev has devtmpfs. The kernel mounts it itself when
+# DEVTMPFS_MOUNT=y, but check anyway.
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+
+# devpts for pseudo-terminals (ssh, su, screen).
+[ -d /dev/pts ] || mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+
+# tmpfs for scratch (/tmp) and runtime data (/run).
+mount -t tmpfs tmpfs /tmp
+mount -t tmpfs tmpfs /run
+
+# Register mdev as the kernel's hotplug handler.
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+
+# Scan devices that already exist and apply mdev's rules.
+mdev -s
+
+hostname -F /etc/hostname
+
+# Loopback, so local processes can talk TCP/IP over 127.0.0.1.
+ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+
+# Network: bring up eth0, ask for DHCP, write resolv.conf.
+/etc/init.d/network  start >/dev/null 2>&1 &
+
+# SSH: generate host keys if missing, start dropbear.
+/etc/init.d/dropbear start >/dev/null 2>&1 &
+
+# Console font, only if a framebuffer is actually there. Without fbcon,
+# setfont on the VGA text console does nothing. See docs/PENDING.md item 1.
+[ -e /dev/fb0 ] && setfont /usr/share/consolefonts/monocraft-7x16.psf

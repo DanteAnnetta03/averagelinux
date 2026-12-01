@@ -1,0 +1,50 @@
+#!/bin/sh
+# Global login script. Runs when a shell starts in login mode, and sets a
+# common base environment before each user's own dotfiles are read.
+
+# 1) PATH: where the shell looks for binaries.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+export TERMINFO=/usr/share/terminfo
+
+# 2) HOME, falling back to root.
+export HOME=${HOME:-/root}
+
+# 3) TERM: which terminal type this is.
+export TERM=${TERM:-linux}
+case "$TERM" in
+    linux) export TERM=linux-256color ;;
+esac
+
+# 4) PS1: a portable prompt (sh and bash), no colors. Colors live in each
+#    user's ~/.bashrc, because they need \[ \] for readline and ash does not
+#    understand that.
+export PS1='\u@\h:\w\$ '
+
+# 5) Default editor (used by sudo, git, crontab).
+export EDITOR=nano
+
+# 6) umask: default permissions for new files and directories.
+#    022 -> files 644 (rw-r--r--), directories 755 (rwxr-xr-x).
+umask 022
+
+# 7) System-wide aliases. Each user can add their own in .bashrc.
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+alias ll='ls -lah --color=auto'
+alias la='ls -A --color=auto'
+alias l='ls -CF --color=auto'
+alias cls='clear'
+
+# 8) Interactive shells only past this point.
+case "$-" in
+    *i*) ;;              # interactive, carry on
+    *) return 0 ;;       # not interactive, stop here
+esac
+
+# Source /etc/profile.d/*.sh if that directory exists.
+if [ -d /etc/profile.d ]; then
+    for sh in /etc/profile.d/*.sh; do
+        [ -r "$sh" ] && . "$sh"
+    done
+    unset sh
+fi

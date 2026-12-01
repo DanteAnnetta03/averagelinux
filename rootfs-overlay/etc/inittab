@@ -1,0 +1,38 @@
+# /etc/inittab - busybox init config.
+# Format: <id>:<runlevels>:<action>:<process>
+#   id:        tty to use (empty = /dev/console), with no "/dev/" prefix.
+#   runlevels: IGNORED by busybox.
+#   action:    sysinit | respawn | wait | once | ctrlaltdel | shutdown | restart | askfirst
+#   process:   absolute path + args.
+
+# === Bringing the system up ===
+
+# sysinit: runs once at boot, before any getty. init waits for rcS to finish.
+::sysinit:/etc/init.d/rcS
+
+# === Consoles ===
+
+# tty1: the physical console (what you see in graphical QEMU, or on a real
+# screen). If getty dies — a logout, say — init starts it again.
+tty1::respawn:/sbin/getty -L tty1 38400 linux
+tty2::respawn:/sbin/getty -L tty2 38400 linux
+tty3::respawn:/sbin/getty -L tty3 38400 linux
+tty4::respawn:/sbin/getty -L tty4 38400 linux
+#tty5::respawn:/sbin/getty -L tty5 38400 linux
+#tty6::respawn:/sbin/getty -L tty6 38400 linux
+#tty7::respawn:/sbin/getty -L tty7 38400 linux
+
+# ttyS0: serial console. Useful for debugging under QEMU -nographic, or over a
+# serial cable to a real machine. 115200 baud, TERM=vt100.
+ttyS0::respawn:/sbin/getty -L ttyS0 115200 vt100
+
+# === Signals ===
+
+# Ctrl+Alt+Del on the console: clean reboot.
+::ctrlaltdel:/sbin/reboot
+
+# shutdown: runs before halt/reboot. Kills daemons and unmounts.
+::shutdown:/etc/init.d/rcK
+
+# SIGHUP to init: re-read this file.
+::restart:/sbin/init
